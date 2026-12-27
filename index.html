@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+  <script src="https://jsdelivr.net"></script>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -321,6 +322,21 @@
 </style>
 </head>
 <body>
+<div id="login-view" style="max-width: 380px; margin: 48px auto; font-family: system-ui, sans-serif;">
+  <h2>Business Portal Login</h2>
+  <form id="login-form">
+    <input id="email" type="email" placeholder="Email" required style="display:block; width:100%; padding:10px; margin:8px 0; box-sizing:border-box;" />
+    <input id="password" type="password" placeholder="Password" required style="display:block; width:100%; padding:10px; margin:8px 0; box-sizing:border-box;" />
+    <button type="submit" style="width:100%; padding:10px; cursor:pointer;">Sign in</button>
+  </form>
+  <p id="error" style="color:#b91c1c; min-height:1.2em;"></p>
+</div>
+
+<div id="app-view" style="display: none;">
+  <div style="text-align: right; padding: 8px 12px;">
+    <span id="user-email"></span>
+    <button id="logout-btn" type="button" style="margin-left: 8px; cursor:pointer;">Log out</button>
+  </div>
 
 <header>
   <div class="header-inner">
@@ -913,6 +929,45 @@
 
   render();
 })();
+</script>
+  <script>
+  const sb = window.supabase.createClient(
+    "PASTE_YOUR_PROJECT_URL_HERE",
+    "PASTE_YOUR_PUBLISHABLE_KEY_HERE"
+  );
+
+  function toggleViews(session) {
+    const signedIn = Boolean(session);
+    document.getElementById("login-view").style.display = signedIn ? "none" : "block";
+    document.getElementById("app-view").style.display = signedIn ? "block" : "none";
+    document.getElementById("user-email").textContent = signedIn ? session.user.email : "";
+    if (signedIn && typeof loadBusinessData === "function") {
+      loadBusinessData();
+    }
+  }
+
+  document.getElementById("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById("error");
+    errorEl.textContent = "";
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) {
+      errorEl.textContent = error.message;
+      return;
+    }
+    toggleViews(data.session);
+  });
+
+  document.getElementById("logout-btn").addEventListener("click", async () => {
+    await sb.auth.signOut();
+    toggleViews(null);
+  });
+
+  sb.auth.getSession().then(({ data }) => toggleViews(data.session));
+  sb.auth.onAuthStateChange((_event, session) => toggleViews(session));
 </script>
 </body>
 </html>
